@@ -5,7 +5,7 @@ const integrity = {
   js:'sha256-Z6SPEWRfhUOfP95PIRkELBazdLkQIGt6eiTzQuKNyuM=',
   wasm:'sha256-n1eUelvVMNjwDFs/LLKjSS+qfl2CMxU0LWqGVtCmt7c='
 };
-const fileTypes = {mp4:'video/mp4',webm:'video/webm',wav:'audio/wav'};
+const fileTypes = {mp4:'video/mp4',wav:'audio/wav'};
 const cacheName = 'sovren-ffmpeg-core-0.12.10';
 let engine;
 let running = false;
@@ -66,7 +66,7 @@ async function task(files, signal, report, perform) {
     return await perform({ffmpeg,entries,clean,execute});
   } catch (error) {
     if (!ffmpeg.loaded) cleanup();
-    throw error;
+    throw error instanceof Error ? error : new Error(String(error));
   } finally {
     signal.removeEventListener('abort',cleanup);
     ffmpeg.off('progress',progress);
@@ -153,9 +153,6 @@ export async function renderProject({tracks, media, ratio, mode, ext, resolution
     if (ext==='mp4') {
       args.push('-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-movflags','+faststart');
       if (audioLabels.length) args.push('-c:a','aac','-b:a','160k');
-    } else if (ext==='webm') {
-      args.push('-c:v','libvpx-vp9','-deadline','realtime','-cpu-used','7');
-      if (audioLabels.length) args.push('-c:a','libopus','-b:a','128k');
     } else args.push('-c:a','pcm_s16le');
     const output=clean('sovren-edit.'+ext);
     await execute([...args,'-t',total,'-threads','1',output]);
