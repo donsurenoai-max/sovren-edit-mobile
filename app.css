@@ -95,3 +95,31 @@ body{margin:0;color:#f2eee7;font:16px/1.45 system-ui,sans-serif}
 }
 #sovren-editor-mock footer a{color:var(--editor-dim);font-size:.8rem}
 #sovren-editor-mock footer.edit-sequence{order:6}
+
+#sovren-editor-mock{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y}
+#sovren-editor-mock input:not([type=range]){user-select:text;-webkit-user-select:text;font-size:16px}
+#sovren-editor-mock .edit-tools{gap:4px;padding:4px;background:var(--editor-field);border:1px solid var(--editor-stroke);border-radius:8px}
+#sovren-editor-mock .edit-tools button,#sovren-editor-mock .edit-track-toggles button,#sovren-editor-mock #edit-play{display:grid;place-items:center;width:34px;min-height:36px;padding:0;border-color:transparent;background:transparent}
+#sovren-editor-mock button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#sovren-editor-mock .edit-tools button[aria-pressed=true],#sovren-editor-mock .edit-track-toggles button[aria-pressed=true]{color:var(--editor-gold);background:#dcb87924}
+#sovren-editor-mock .edit-timeline{--track-name:96px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:none;scrollbar-color:#786b58 var(--editor-field)}
+#sovren-editor-mock .edit-timeline-content{position:relative;min-width:100%}
+#sovren-editor-mock .edit-timeline .edit-lane,#sovren-editor-mock .edit-timeline .edit-clip{touch-action:none}
+#sovren-editor-mock .edit-track-name,#sovren-editor-mock .edit-ruler>span{position:sticky;left:0;z-index:5;border-right:1px solid var(--editor-stroke)}
+#sovren-editor-mock .edit-ruler>span{background:var(--editor-panel);display:grid;place-items:center;color:var(--editor-dim);font:10px ui-monospace,monospace}
+#sovren-editor-mock .edit-track-name{padding:5px 6px;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sovren-editor-mock .edit-track-name small{display:none}
+#sovren-editor-mock .edit-track-toggles{display:flex;gap:2px}
+#sovren-editor-mock .edit-track-toggles button{width:24px;min-height:28px}
+#sovren-editor-mock .edit-track-toggles button svg{width:15px;height:15px}
+#sovren-editor-mock #edit-ruler{display:block;height:35px;padding:0;cursor:ew-resize;background:repeating-linear-gradient(90deg,#6a6255 0 1px,transparent 1px var(--minor-tick,5%)) bottom/100% 5px no-repeat}
+#sovren-editor-mock #edit-ruler span{position:absolute;top:3px;padding-left:4px;pointer-events:none}
+#sovren-editor-mock .edit-lane{background:repeating-linear-gradient(90deg,#45434a80 0 1px,transparent 1px var(--major-tick,20%))}
+#sovren-editor-mock .edit-lane.is-disabled .edit-clip{opacity:.42}
+#sovren-editor-mock .edit-cursor-lane{top:22px}
+#sovren-editor-mock .edit-cursor:before{content:'';position:absolute;left:-5px;width:11px;height:12px;background:var(--editor-gold);clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+#sovren-editor-mock .edit-timeline[data-tool=razor] .edit-clip{cursor:crosshair}
+@media(max-width:560px){
+  #sovren-editor-mock .edit-preview{position:sticky;top:0;z-index:6;background:var(--editor-bg);border-radius:8px}
+  #sovren-editor-mock .edit-frame{width:min(100%,var(--frame-width),calc(30svh * var(--frame-ratio)))}
+}

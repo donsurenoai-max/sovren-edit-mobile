@@ -1,4 +1,4 @@
-const shell = 'sovren-edit-mobile-3';
+const shell = 'sovren-edit-mobile-4';
 const assets = ['./', './index.html', './app.css', './app.js', './media-engine.js', './manifest.webmanifest',
   './assets/icon-180.png','./assets/icon-192.png','./assets/icon-512.png',
   './vendor/index.js','./vendor/classes.js','./vendor/const.js','./vendor/errors.js',

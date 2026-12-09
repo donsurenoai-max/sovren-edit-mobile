@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1d1e22"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SŌVREN EDIT">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10,7 +10,7 @@
 <script type="module" src="./app.js"></script>
 </head><body>
 <div id="sovren-editor-mock">
-  <article class="edit-app" aria-label="Макет многодорожечного видеоредактора">
+  <article class="edit-app" aria-label="Многодорожечный видеоредактор">
     <header class="edit-top">
       <div class="edit-brand">SŌVREN <span>EDIT</span></div>
       <label class="edit-project">Эпизод <select id="edit-sequence-select" aria-label="Эпизод"></select></label>
@@ -55,21 +55,27 @@
         </div>
         <button type="button" id="edit-sync"><i data-lucide="audio-lines" aria-hidden="true"></i> Синхронизировать звук</button>
       </div>
-      <div class="edit-tools" aria-label="Инструменты монтажа">
-        <button type="button" id="edit-undo" disabled>Отменить правку</button>
-        <label>Инструмент <select id="edit-tool"><option value="move">Клип</option><option value="track">Вся дорожка</option><option value="trim">Обрезка краёв</option><option value="ripple">Обрезка со сдвигом</option><option value="razor">Лезвие</option></select></label>
-        <label class="edit-check"><input id="edit-snap" type="checkbox" checked> Привязка</label>
-        <button type="button" id="edit-scenes">Поиск склеек</button>
-        <button type="button" id="edit-reframe">Auto Reframe Sequence…</button>
+      <div class="edit-tools" role="group" aria-label="Инструменты монтажа">
+        <button type="button" data-tool="move" data-icon="move" aria-label="Выбор клипа" aria-pressed="true"></button>
+        <button type="button" data-tool="track" data-icon="track" aria-label="Сдвинуть дорожку" aria-pressed="false"></button>
+        <button type="button" data-tool="trim" data-icon="trim" aria-label="Обрезать края" aria-pressed="false"></button>
+        <button type="button" data-tool="ripple" data-icon="ripple" aria-label="Обрезать со сдвигом" aria-pressed="false"></button>
+        <button type="button" data-tool="razor" data-icon="razor" aria-label="Лезвие" aria-pressed="false"></button>
+        <button type="button" id="edit-snap" data-icon="snap" aria-label="Привязка" aria-pressed="true"></button>
+        <button type="button" id="edit-undo" data-icon="undo" aria-label="Отменить правку" disabled></button>
+        <button type="button" id="edit-scenes" data-icon="scenes" aria-label="Поиск склеек"></button>
+        <button type="button" id="edit-reframe" data-icon="reframe" aria-label="Auto Reframe Sequence…"></button>
+        <button type="button" id="edit-zoom-out" data-icon="minus" aria-label="Уменьшить масштаб"></button>
+        <button type="button" id="edit-zoom-in" data-icon="plus" aria-label="Увеличить масштаб"></button>
       </div>
       <input id="edit-file-video" type="file" accept="video/*" multiple hidden>
       <input id="edit-file-audio" type="file" accept="audio/*" multiple hidden>
-      <div class="edit-timeline">
-        <div class="edit-ruler"><span></span><div id="edit-ruler"></div></div>
+      <div class="edit-timeline" id="edit-timeline"><div class="edit-timeline-content" id="edit-timeline-content">
+        <div class="edit-ruler"><span>ВРЕМЯ</span><div id="edit-ruler" aria-label="Шкала времени"></div></div>
         <div class="edit-tracklist" id="edit-tracks"></div>
-        <div class="edit-cursor-lane"><div class="edit-cursor" id="edit-cursor"></div></div>
+        <div class="edit-cursor-lane" aria-hidden="true"><div class="edit-cursor" id="edit-cursor"></div></div></div>
       </div>
-      <progress id="edit-progress" hidden max="1"></progress><p class="edit-status" id="edit-status" role="status">Удерживай клип секунду и веди. Для подрезки потяни за край клипа.</p>
+      <progress id="edit-progress" hidden max="1"></progress><p class="edit-status" id="edit-status" role="status">Веди пальцем по линейке для перемотки. Раздвинь два пальца для приближения. Удерживай клип для перемещения.</p>
     </section>
     <dialog id="edit-scenes-dialog" aria-labelledby="edit-scenes-heading">
       <form id="edit-scenes-form" method="dialog">
@@ -98,7 +104,7 @@
       <form method="dialog" id="edit-export-form">
         <h2 id="edit-export-title">Экспорт проекта</h2>
         <div class="edit-fields">
-          <label>Формат <select id="edit-format"><option>MP4 · H.264</option><option>WAV · только звук</option></select></label>
+          <label>Формат <select id="edit-format"><option value="mp4">MP4 · H.264</option><option value="silent">MP4 · без звука</option><option value="mp3">MP3 · только звук</option><option value="wav">WAV · только звук</option></select></label>
           <label>Разрешение <select id="edit-resolution"><option>720p</option><option>1080p</option><option>4K</option></select></label>
         </div>
         <div class="edit-actions"><button type="button" id="edit-close-export">Закрыть</button><button type="submit" class="edit-primary">Экспортировать</button></div>

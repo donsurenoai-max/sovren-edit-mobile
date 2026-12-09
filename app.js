@@ -62,24 +62,90 @@ import { alignAudio, renderProject } from './media-engine.js';
   const make = (tag,text) => {const node=document.createElement(tag); if (text) node.textContent=text; return node;};
   const notify = text => { get('status').textContent = text; };
 
+  const paths = {
+    move:'M5 3l14 9-7 1-3 7z', track:'M4 12h16m-12-4-4 4 4 4m8-8 4 4-4 4',
+    trim:'M4 5v14m16-14v14M7 12h10m-7-3-3 3 3 3m4-6 3 3-3 3',
+    ripple:'M4 5v14M7 12h13m-4-4 4 4-4 4', razor:'M5 17 17 5l3 3L8 20zM9 13l2 2m2-6 2 2',
+    snap:'M5 13V9a7 7 0 0 1 14 0v4h-4V9a3 3 0 0 0-6 0v4zM5 17v2m14-2v2',
+    undo:'M9 5l-5 5 5 5m-5-5h10a5 5 0 0 1 0 10', scenes:'M3 5h18v14H3zm9 0v3m0 3v2m0 3v3',
+    reframe:'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M9 8h6v8H9z',
+    plus:'M12 5v14M5 12h14', minus:'M5 12h14', play:'M7 4l13 8-13 8z', pause:'M8 5v14m8-14v14',
+    lock:'M6 11h12v10H6zm2 0V7a4 4 0 0 1 8 0v4', unlock:'M6 11h12v10H6zm2 0V7a4 4 0 0 1 7-3',
+    eye:'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6zm13 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
+    eyeOff:'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6zM4 4l16 16',
+    volume:'M3 9h4l5-4v14l-5-4H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
+    muted:'M3 9h4l5-4v14l-5-4H3zm13 0 5 6m0-6-5 6',
+    video:'M3 6h12v12H3zm12 4 6-4v12l-6-4', music:'M9 18V5l11-2v13M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0z',
+    sync:'M3 12h2m3-4v8m4-12v16m4-12v8m3-4h2'
+  };
+  function icon(name) {
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    const path=document.createElementNS(svg.namespaceURI,'path');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    path.setAttribute('d',paths[name]);
+    svg.append(path);
+    return svg;
+  }
+  for (const button of root.querySelectorAll('[data-icon]')) {
+    button.append(icon(button.dataset.icon));
+    button.title=button.getAttribute('aria-label');
+  }
+  for (const [id,name] of [['add-video','video'],['add-audio','music'],['sync','sync']]) {
+    get(id).querySelector('i').replaceWith(icon(name));
+  }
+  let tool='move', snap=true;
+  const toolButtons=[...root.querySelectorAll('[data-tool]')];
+  for (const button of toolButtons) button.addEventListener('click',()=>{
+    tool=button.dataset.tool;
+    toolButtons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    get('timeline').dataset.tool=tool;
+  });
+  get('snap').addEventListener('click',()=>{
+    snap=!snap;
+    get('snap').setAttribute('aria-pressed',String(snap));
+  });
+
+  let previewTime=0;
+  let synchronizingPreview=false;
+  function showPreview() {
+    if (!activeUrl || video.readyState < 1 || video.seeking) return;
+    const target=Math.max(0,Math.min(previewTime,video.duration-.01));
+    const tolerance=playing && !synchronizingPreview ? .35 : .012;
+    synchronizingPreview=false;
+    if (Math.abs(video.currentTime-target)>tolerance) {
+      video.currentTime=target;
+      return;
+    }
+    if (playing && video.paused) video.play().catch(()=>{});
+  }
+  video.addEventListener('loadedmetadata',showPreview);
+  video.addEventListener('seeked',showPreview);
+
   function updateCursor() {
     position.value=String(playhead);
     get('cursor').style.left=(playhead / duration * 100)+'%';
     get('time').textContent=timestamp(playhead);
     const editing=choose();
     get('split').disabled=!editing.clip||!!editing.track.locked;
-    const active = tracks.flatMap(track => track.kind === 'video' ? track.clips : [])
+    const active = tracks.flatMap(track => track.kind === 'video' && !track.hidden ? track.clips : [])
       .find(clip => clip.url && playhead >= clip.at && playhead < clip.at + durationOf(clip));
     if (active) {
-      if (activeUrl !== active.url) { video.src=active.url; activeUrl=active.url; }
+      previewTime=active.from+(playhead-active.at)*speed(active);
+      if (activeUrl !== active.url) {
+        video.pause();
+        activeUrl=active.url;
+        synchronizingPreview=true;
+        video.src=active.url;
+      }
       video.hidden=false; get('sample').hidden=true;
-      const frame=active.from + (playhead-active.at)*speed(active);
       video.playbackRate=speed(active);
       get('frame').style.setProperty('--focus',current().mode==='motion' ? (active.focus ?? 50)+'%' : '50%');
-      if (Number.isFinite(video.duration) && Math.abs(video.currentTime-frame) > 0.18) video.currentTime=Math.min(frame,video.duration);
-      if (playing && video.paused) video.play().catch(()=>{});
+      showPreview();
     } else {
-      video.pause(); video.hidden=true; get('sample').hidden=false;
+      video.pause();
+      activeUrl=undefined;
+      video.hidden=true; get('sample').hidden=firstVideoLoaded;
     }
     const audible = new Set();
     if (playing) {
@@ -103,19 +169,115 @@ import { alignAudio, renderProject } from './media-engine.js';
     for (const [id,player] of audioPlayers) if (!audible.has(id)) player.pause();
   }
 
+  const timeline=get('timeline'), timelineContent=get('timeline-content'), ruler=get('ruler');
+  const touches=new Map();
+  let zoom=1, pinch, pointer, blockTimelineClick=false;
+  const rulerWidth=()=>ruler.getBoundingClientRect().width;
+  function drawRuler() {
+    const width=rulerWidth();
+    const raw=duration*66/Math.max(1,width);
+    const magnitude=10**Math.floor(Math.log10(raw));
+    const interval=([1,2,5,10].find(value=>value*magnitude>=raw))*magnitude;
+    ruler.replaceChildren();
+    for (let time=0;time<=duration;time+=interval) {
+      const tick=make('span',interval<1?timestamp(time).slice(0,-1):timestamp(time).split('.')[0]);
+      tick.style.left=(time/duration*100)+'%';
+      ruler.append(tick);
+    }
+    timelineContent.style.setProperty('--minor-tick',(interval/duration*25)+'%');
+    timelineContent.style.setProperty('--major-tick',(interval/duration*100)+'%');
+    for (const time of current().markers) {
+      const marker=make('i');
+      marker.className='edit-marker';
+      marker.style.left=(time/duration*100)+'%';
+      marker.setAttribute('aria-label','Склейка '+timestamp(time));
+      ruler.append(marker);
+    }
+  }
+  function timeAt(x) {
+    const bounds=ruler.getBoundingClientRect();
+    return clamp((x-bounds.left)/bounds.width,0,1)*duration;
+  }
+  function applyZoom(value,anchor,x) {
+    zoom=clamp(value,1,24);
+    const label=parseFloat(getComputedStyle(timeline).getPropertyValue('--track-name'));
+    timelineContent.style.width=(label+(timeline.clientWidth-label)*zoom)+'px';
+    const bounds=ruler.getBoundingClientRect();
+    timeline.scrollLeft+=bounds.left+(anchor/duration)*bounds.width-x;
+    drawRuler();
+  }
+  const center=()=>timeline.getBoundingClientRect().left+timeline.clientWidth*.6;
+  for (const [id,factor] of [['zoom-in',1.55],['zoom-out',1/1.55]]) {
+    get(id).addEventListener('click',()=>applyZoom(zoom*factor,timeAt(center()),center()));
+  }
+  new ResizeObserver(()=>applyZoom(zoom,timeAt(center()),center())).observe(timeline);
+  const twoFingers=()=>{
+    const [a,b]=touches.values();
+    return {x:(a.x+b.x)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  };
+  timeline.addEventListener('contextmenu',event=>event.preventDefault());
+  root.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false});
+  root.addEventListener('gesturechange',event=>event.preventDefault(),{passive:false});
+  timeline.addEventListener('pointerdown',event=>{
+    if (event.button!==0 || !event.target.closest('.edit-lane,#edit-ruler')) return;
+    if (event.pointerType==='touch') touches.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if (touches.size===2) {
+      if (pointer?.clip) pointer.clip.dispatchEvent(new Event('edit-cancel-drag'));
+      const {x,distance}=twoFingers();
+      pinch={zoom,distance,anchor:timeAt(x)};
+      blockTimelineClick=true;
+      return;
+    }
+    if (pinch || touches.size>1) return;
+    blockTimelineClick=false;
+    const clip=event.target.closest('.edit-clip');
+    pointer={id:event.pointerId,x:event.clientX,scroll:timeline.scrollLeft,clip,
+      scrub:!clip && !!event.target.closest('#edit-ruler')};
+    if (!clip) {
+      timeline.setPointerCapture(event.pointerId);
+      if (pointer.scrub && event.pointerType!=='touch') seekTo(timeAt(event.clientX));
+    }
+  },true);
+  timeline.addEventListener('pointermove',event=>{
+    if (touches.has(event.pointerId)) touches.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if (pinch) {
+      if (touches.size>=2) {
+        const {x,distance}=twoFingers();
+        applyZoom(pinch.zoom*distance/pinch.distance,pinch.anchor,x);
+      }
+      return;
+    }
+    if (pointer?.id!==event.pointerId) return;
+    if (pointer.scrub) {
+      if (event.pointerType!=='touch' || Math.abs(event.clientX-pointer.x)>3 || pointer.moved) {
+        pointer.moved=true;
+        seekTo(timeAt(event.clientX));
+      }
+      return;
+    }
+    const delta=event.clientX-pointer.x;
+    if (Math.abs(delta)>9 && !pointer.clip?.dataset.dragging && event.pointerType==='touch') {
+      blockTimelineClick=true;
+      timeline.scrollLeft=pointer.scroll-delta;
+    }
+  },true);
+  function finishPointer(event) {
+    if (!pinch && pointer?.id===event.pointerId && pointer.scrub && event.type==='pointerup' && event.pointerType==='touch') {
+      seekTo(timeAt(event.clientX));
+    }
+    touches.delete(event.pointerId);
+    if (!touches.size) pinch=undefined;
+    if (pointer?.id===event.pointerId) pointer=undefined;
+  }
+  timeline.addEventListener('pointerup',finishPointer,true);
+  timeline.addEventListener('pointercancel',finishPointer,true);
+
   function render() {
     const ends = tracks.flatMap(track => track.clips.map(clip => clip.at + durationOf(clip)));
     duration = Math.max(24, Math.ceil(Math.max(0, ...ends)) + 2);
     position.max=String(duration);
     playhead=Math.min(playhead,duration);
-    const ruler=get('ruler');
-    ruler.replaceChildren(...[0,.25,.5,.75,1].map(fraction=>make('span',timestamp(duration*fraction).split('.')[0])));
-    for (const time of current().markers) {
-      const marker=make('i');marker.className='edit-marker';
-      marker.style.left=(time/duration*100)+'%';
-      marker.setAttribute('aria-label','Склейка '+timestamp(time));
-      ruler.append(marker);
-    }
+    drawRuler();
     const sequenceSelect=get('sequence-select');
     sequenceSelect.replaceChildren(...sequences.map((sequence,index)=>new Option(sequence.name,String(index))));
     sequenceSelect.value=String(selectedSequence);
@@ -133,19 +295,33 @@ import { alignAudio, renderProject } from './media-engine.js';
       const label=make('div',track.label);
       label.className='edit-track-name';
       label.append(make('small',track.kind==='video'?'Кадры':'Волна'));
-      const lock=make('button',track.locked?'Замок':'Блок.');
+      const lock=make('button');
+      lock.append(icon(track.locked?'lock':'unlock'));
       lock.type='button';
       lock.setAttribute('aria-label',(track.locked?'Разблокировать ':'Заблокировать ')+track.label);
       lock.setAttribute('aria-pressed',String(!!track.locked));
       lock.addEventListener('click',()=>{remember();track.locked=!track.locked; render();});
-      label.append(lock);
-      const mute=make('button',track.muted?'Тихо':'Звук');
+      const toggles=make('div'); toggles.className='edit-track-toggles';
+      toggles.append(lock);
+      const mute=make('button');
+      mute.append(icon(track.muted?'muted':'volume'));
       mute.type='button';
       mute.setAttribute('aria-label',(track.muted?'Включить звук ':'Выключить звук ')+track.label);
       mute.setAttribute('aria-pressed',String(!!track.muted));
       mute.addEventListener('click',()=>{remember();track.muted=!track.muted;render();});
-      label.append(mute);
+      toggles.append(mute);
+      if (track.kind==='video') {
+        const visibility=make('button');
+        visibility.type='button';
+        visibility.append(icon(track.hidden?'eyeOff':'eye'));
+        visibility.setAttribute('aria-label',(track.hidden?'Показать ':'Скрыть ')+track.label);
+        visibility.setAttribute('aria-pressed',String(!!track.hidden));
+        visibility.addEventListener('click',()=>{remember();track.hidden=!track.hidden;render();});
+        toggles.append(visibility);
+      }
+      label.append(toggles);
       const lane=make('div'); lane.className='edit-lane';
+      lane.classList.toggle('is-disabled',!!(track.hidden || track.kind==='audio'&&track.muted));
       for (const clip of track.clips) {
         const node=make('button');
         node.type='button'; node.className='edit-clip'; node.dataset.kind=track.kind;
@@ -207,20 +383,35 @@ import { alignAudio, renderProject } from './media-engine.js';
   }
 
   for (const id of ['in','out','offset','speed']) get(id).addEventListener('change',setClip);
-  position.addEventListener('input',()=>{playhead=Number(position.value);updateCursor();});
-  video.addEventListener('loadedmetadata',updateCursor);
-  get('play').addEventListener('click',()=>{
-    playing=!playing;
-    get('play').querySelector('span').textContent=playing?'Пауза':'Пуск';
-    get('play').setAttribute('aria-label',playing?'Приостановить':'Воспроизвести');
-    if (!playing) { clearInterval(timer);video.pause();updateCursor();return; }
-    if (playhead>=duration) playhead=0;
+  function setPlaying(value) {
+    if (playing===value) return;
+    playing=value;
+    const button=get('play');
+    button.replaceChildren(icon(playing?'pause':'play'));
+    button.setAttribute('aria-label',playing?'Приостановить':'Воспроизвести');
+    cancelAnimationFrame(timer);
+    if (!playing) {video.pause();updateCursor();return;}
+    const end=Math.max(0,...tracks.flatMap(track=>track.clips.map(clip=>clip.at+durationOf(clip))));
+    if (!end) {setPlaying(false);return;}
+    if (playhead>=end) playhead=0;
     updateCursor();
-    timer=setInterval(()=>{
-      playhead=Math.min(duration,playhead+.1);updateCursor();
-      if (playhead>=duration) get('play').click();
-    },100);
-  });
+    const start=performance.now(), origin=playhead;
+    function tick(now) {
+      playhead=Math.min(end,origin+(now-start)/1000);
+      updateCursor();
+      if (playhead>=end) setPlaying(false);
+      else timer=requestAnimationFrame(tick);
+    }
+    timer=requestAnimationFrame(tick);
+  }
+  function seekTo(time) {
+    setPlaying(false);
+    playhead=clamp(time,0,duration);
+    updateCursor();
+  }
+  position.addEventListener('input',()=>seekTo(Number(position.value)));
+  get('play').replaceChildren(icon('play'));
+  get('play').addEventListener('click',()=>setPlaying(!playing));
 
   get('sync').addEventListener('click',async ()=>{
     if (mediaBusy) return;
@@ -347,30 +538,36 @@ import { alignAudio, renderProject } from './media-engine.js';
   function wireGesture(node,lane,track,clip) {
     let gesture;
     let swallowed=false;
-    function cancel() {
+    function cancel(redraw=true) {
       if (!gesture) return;
       clearTimeout(gesture.timer);
       if (gesture.armed) {
         for (const original of gesture.siblings) Object.assign(original.clip, {at:original.at,from:original.from,to:original.to});
-        render();
+        if (redraw!==false) render();
+        else for (const item of gesture.siblings) {
+          item.node.style.left=(item.at/duration*100)+'%';
+          item.node.style.width=(durationOf(item.clip)/duration*100)+'%';
+        }
       }
+      delete node.dataset.dragging;
       gesture=undefined;
     }
+    node.addEventListener('edit-cancel-drag',()=>{swallowed=true;cancel(false);});
     node.addEventListener('contextmenu',event=>event.preventDefault());
     node.addEventListener('pointerdown',event=>{
-      if (event.button!==0||track.locked||get('tool').value==='razor') return;
+      if (event.button!==0||event.pointerType==='touch'&&!event.isPrimary||track.locked||tool==='razor') return;
       swallowed=false;
-      const tool=get('tool').value;
-      const edge=event.target.dataset.edge || ((tool==='trim'||tool==='ripple') ?
+      const mode=tool;
+      const edge=event.target.dataset.edge || ((mode==='trim'||mode==='ripple') ?
         (event.clientX-node.getBoundingClientRect().left < node.getBoundingClientRect().width/2?'left':'right') : '');
       const siblings=track.clips.map((value,index)=>({clip:value,at:value.at,from:value.from,to:value.to,node:lane.children[index]}));
       const initial=siblings.find(value=>value.clip===clip);
-      gesture={pointer:event.pointerId,x:event.clientX,y:event.clientY,edge,tool,siblings,initial,armed:false,
+      gesture={pointer:event.pointerId,x:event.clientX,y:event.clientY,edge,tool:mode,siblings,initial,armed:false,
         snapshot:{tracks:copy(tracks),markers:[...current().markers],ratio:current().ratio,sourceSize:current().sourceSize}};
       gesture.timer=setTimeout(()=>{
         gesture.armed=true;
         node.dataset.dragging='true';
-        notify(edge?'Перетащи край клипа.':'Перетащи '+(tool==='track'?'дорожку.':'клип.'));
+        notify(edge?'Перетащи край клипа.':'Перетащи '+(mode==='track'?'дорожку.':'клип.'));
       },1000);
       node.setPointerCapture(event.pointerId);
     });
@@ -385,7 +582,7 @@ import { alignAudio, renderProject } from './media-engine.js';
       const rate=speed(clip);
       const targets=tracks.flatMap(value=>value.clips.filter(item=>item!==clip).flatMap(item=>[item.at,item.at+durationOf(item)]));
       function snapped(value) {
-        if (!get('snap').checked) return value;
+        if (!snap) return value;
         const next=targets.find(target=>Math.abs(target-value)<.20);
         return next??value;
       }
@@ -428,13 +625,14 @@ import { alignAudio, renderProject } from './media-engine.js';
         notify('Позиция '+fmt(clip.at)+' с · длина '+fmt(durationOf(clip))+' с.');
         render();
       }
+      delete node.dataset.dragging;
       gesture=undefined;
     });
     node.addEventListener('pointercancel',cancel);
     node.addEventListener('click',event=>{
-      if (swallowed) return;
+      if (swallowed || blockTimelineClick) return;
       selected=clip.id;
-      if (get('tool').value==='razor'&&!track.locked) {
+      if (tool==='razor'&&!track.locked) {
         const bounds=lane.getBoundingClientRect();
         splitAt(track,clip,event.detail? (event.clientX-bounds.left)/bounds.width*duration : playhead);
       } else render();
@@ -584,7 +782,7 @@ import { alignAudio, renderProject } from './media-engine.js';
 
   get('export').addEventListener('click',()=>get('export-dialog').showModal());
   get('close-export').addEventListener('click',()=>get('export-dialog').close());
-  get('format').addEventListener('change',()=>{get('resolution').disabled=get('format').value.startsWith('WAV');});
+  get('format').addEventListener('change',()=>{get('resolution').disabled=['wav','mp3'].includes(get('format').value);});
   get('export-form').addEventListener('submit',async event=>{
     event.preventDefault();
     if (mediaBusy) return;
@@ -593,7 +791,8 @@ import { alignAudio, renderProject } from './media-engine.js';
       notify('Добавь своё видео или аудио, чтобы экспортировать файл.');
       return;
     }
-    const ext=get('format').value.split(' ')[0].toLowerCase();
+    const format=get('format').value;
+    const ext=format==='silent'?'mp4':format;
     const resolution={'720p':1280,'1080p':1920,'4K':3840}[get('resolution').value];
     const sequence=current();
     const snapshot=copy(tracks);
@@ -605,7 +804,7 @@ import { alignAudio, renderProject } from './media-engine.js';
     notify('Готовлю экспорт. Первая загрузка FFmpeg требует интернета.');
     render();
     try {
-      const output=await renderProject({tracks:snapshot,media,ratio:sequence.ratio,mode:sequence.mode,ext,resolution,
+      const output=await renderProject({tracks:snapshot,media,ratio:sequence.ratio,mode:sequence.mode,ext,silent:format==='silent',resolution,
         signal:new AbortController().signal,report:value=>{progress.value=value;notify('Экспорт · '+Math.round(value*100)+'%');}});
       activeResult=output;
       if (resultUrl) URL.revokeObjectURL(resultUrl);

@@ -5,7 +5,7 @@ const integrity = {
   js:'sha256-Z6SPEWRfhUOfP95PIRkELBazdLkQIGt6eiTzQuKNyuM=',
   wasm:'sha256-n1eUelvVMNjwDFs/LLKjSS+qfl2CMxU0LWqGVtCmt7c='
 };
-const fileTypes = {mp4:'video/mp4',wav:'audio/wav'};
+const fileTypes = {mp4:'video/mp4',wav:'audio/wav',mp3:'audio/mpeg'};
 const cacheName = 'sovren-ffmpeg-core-0.12.10';
 let engine;
 let running = false;
@@ -108,28 +108,30 @@ function fitVideo(width,height,clip,mode) {
   const focus = Math.min(1,Math.max(0,(clip.focus??50)/100));
   return `scale=${width}:${height}:force_original_aspect_ratio=increase:force_divisible_by=2,crop=${width}:${height}:(iw-ow)*${f(focus)}:(ih-oh)/2`;
 }
-export async function renderProject({tracks, media, ratio, mode, ext, resolution, signal, report}) {
-  const visual = tracks.filter(track=>track.kind==='video').reverse().flatMap(track=>track.clips)
+export async function renderProject({tracks, media, ratio, mode, ext, silent, resolution, signal, report}) {
+  const audioOnly = ext === 'wav' || ext === 'mp3';
+  const visual = tracks.filter(track=>track.kind==='video' && !track.hidden).reverse().flatMap(track=>track.clips)
     .filter(clip=>clip.url && media.has(clip.url));
-  const sound = tracks.filter(track=>!track.muted).flatMap(track=>track.clips)
+  const sound = (silent ? [] : tracks).filter(track=>!track.muted).flatMap(track=>track.clips)
     .filter(clip=>clip.url && media.has(clip.url));
-  const urls = [...new Set([...(ext==='wav'?[]:visual),...sound].map(clip=>clip.url))];
+  const urls = [...new Set([...(audioOnly?[]:visual),...sound].map(clip=>clip.url))];
+  if (silent && !visual.length) throw new Error('Включи видеодорожку для экспорта.');
   if (!urls.length) throw new Error('Добавь свои файлы для экспорта.');
-  const through = Math.max(...[...(ext==='wav'?[]:visual),...sound].map(clip=>clip.at+length(clip)));
+  const through = Math.max(...[...(audioOnly?[]:visual),...sound].map(clip=>clip.at+length(clip)));
   if (!Number.isFinite(through)||through<.1) throw new Error('На таймлайне нет клипов достаточной длины.');
   return task(urls.map(url=>media.get(url)),signal,report,async ({ffmpeg,entries,clean,execute})=>{
     const verified=[];
     for (const path of entries) {
       verified.push(await probe(ffmpeg,path,execute));
     }
-    const videoClips=ext==='wav'?[]:visual.filter(clip=>verified[urls.indexOf(clip.url)].has('video'));
+    const videoClips=audioOnly?[]:visual.filter(clip=>verified[urls.indexOf(clip.url)].has('video'));
     const audioClips=sound.filter(clip=>verified[urls.indexOf(clip.url)].has('audio'));
-    if (ext==='wav'&&!audioClips.length) throw new Error('Нет активной аудиодорожки.');
+    if (audioOnly&&!audioClips.length) throw new Error('Нет активной аудиодорожки.');
     const graph=[];
     const total=f(through);
     const [width,height]=frameSize(ratio,resolution);
     let outputVideo;
-    if (ext!=='wav') {
+    if (!audioOnly) {
       graph.push(`color=c=black:s=${width}x${height}:r=30:d=${total}[layer0]`);
       videoClips.forEach((clip,index)=>{
         const id=urls.indexOf(clip.url);
@@ -153,7 +155,8 @@ export async function renderProject({tracks, media, ratio, mode, ext, resolution
     if (ext==='mp4') {
       args.push('-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-movflags','+faststart');
       if (audioLabels.length) args.push('-c:a','aac','-b:a','160k');
-    } else args.push('-c:a','pcm_s16le');
+    } else if (ext==='mp3') args.push('-c:a','libmp3lame','-b:a','192k');
+    else args.push('-c:a','pcm_s16le');
     const output=clean('sovren-edit.'+ext);
     await execute([...args,'-t',total,'-threads','1',output]);
     const data=await ffmpeg.readFile(output);
