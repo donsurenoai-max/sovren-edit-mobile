@@ -1,5 +1,5 @@
-const shell = 'sovren-edit-mobile-7';
-const assets = ['./', './index.html', './app.css?v=7', './app.js?v=7', './media-engine.js?v=7', './manifest.webmanifest',
+const shell = 'sovren-edit-mobile-8';
+const assets = ['./', './index.html', './app.css?v=8', './app.js?v=8', './media-engine.js?v=8', './manifest.webmanifest',
   './assets/icon-180.png','./assets/icon-192.png','./assets/icon-512.png',
   './vendor/index.js','./vendor/classes.js','./vendor/const.js','./vendor/errors.js',
   './vendor/types.js','./vendor/utils.js','./vendor/worker.js','./licenses.html'];

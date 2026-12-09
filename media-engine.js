@@ -39,7 +39,7 @@ async function task(files, signal, report, perform) {
   const ffmpeg = engine ??= new FFmpeg();
   const scratch = new Set();
   const cleanup = () => { ffmpeg.terminate(); engine = undefined; };
-  const progress = ({progress:value}) => { if (Number.isFinite(value)) report(Math.min(.98,Math.max(0,value))); };
+  const progress = ({progress:value,time}) => report(Number.isFinite(value)?Math.min(.98,Math.max(0,value)):0,time);
   let log = '';
   const attachLog = ({message}) => { if (message) log = message; };
   signal.addEventListener('abort',cleanup,{once:true});
@@ -76,9 +76,11 @@ async function task(files, signal, report, perform) {
   }
 }
 
-export function detectSceneCuts(file,{from,to,threshold}) {
+export function detectSceneCuts(file,{from,to,threshold,report}) {
   const signal=new AbortController().signal;
-  return task([file],signal,()=>{},async ({ffmpeg,entries,execute})=>{
+  const duration=to-from;
+  const onProgress=(_,time)=>{if (Number.isFinite(time)) report(.05+.93*Math.min(1,Math.max(0,time/1e6/duration)));};
+  return task([file],signal,onProgress,async ({ffmpeg,entries,execute})=>{
     const cuts=[];
     const onLog=({message})=>{
       const match=/Parsed_showinfo.*pts_time:\s*([0-9.]+)/.exec(message);
@@ -86,9 +88,11 @@ export function detectSceneCuts(file,{from,to,threshold}) {
     };
     ffmpeg.on('log',onLog);
     try {
-      await execute(['-ss',String(from),'-t',String(to-from),'-i',entries[0],'-an',
-        '-vf','scale=160:-2,select=gt(scene\\,'+threshold+'),showinfo','-fps_mode','passthrough',
-        '-f','null','-']);
+      report(.05);
+      const filter='[0:v]scale=160:-2,split[clock][scan];[scan]select=gt(scene\\,'+threshold+'),showinfo[cuts]';
+      await execute(['-ss',String(from),'-t',String(duration),'-i',entries[0],'-an',
+        '-filter_complex',filter,'-map','[clock]','-map','[cuts]','-fps_mode','passthrough',
+        '-stats_period','0.1','-f','null','-']);
       return [...new Set(cuts)].sort((a,b)=>a-b);
     } finally {ffmpeg.off('log',onLog);}
   });
@@ -200,11 +204,12 @@ function envelope(bytes) {
   return result;
 }
 
-export function matchWaveform(a,b) {
+export function matchWaveform(a,b,report=()=>{}) {
   const maxLag=Math.min(1200,Math.floor(Math.min(a.length,b.length)*.65));
   const minOverlap=Math.max(30,Math.floor(Math.min(a.length,b.length)*.3));
   let best=-1,bestLag=0;
   for (let lag=-maxLag;lag<=maxLag;lag++) {
+    if (lag%40===0 && maxLag) report((lag+maxLag)/(2*maxLag));
     const start=Math.max(0,lag),end=Math.min(a.length,b.length+lag);
     if (end-start<minOverlap) continue;
     let x=0,y=0,xx=0,yy=0,xy=0,count=0;
@@ -221,15 +226,24 @@ export function matchWaveform(a,b) {
 }
 
 export async function alignAudio(reference,target,media,signal,report) {
-  return task([media.get(reference.url),media.get(target.url)],signal,report,async ({ffmpeg,entries,clean,execute})=>{
+  let phase=0, duration=0;
+  const onProgress=(_,time)=>{
+    if (Number.isFinite(time)&&duration) report(.05+.4*(phase+Math.min(1,Math.max(0,time/1e6/duration))));
+  };
+  return task([media.get(reference.url),media.get(target.url)],signal,onProgress,async ({ffmpeg,entries,clean,execute})=>{
     const waveforms=[];
     for (const [i,clip] of [reference,target].entries()) {
+      phase=i;
+      duration=Math.min(45,clip.to-clip.from)/ (clip.rate||1);
+      report(.05+.4*phase);
       const output=clean('audio-'+i+'.pcm');
       await execute(['-i',entries[i],'-ss',f(clip.from),'-t',f(Math.min(45,clip.to-clip.from)),'-vn','-map','0:a:0',
         '-af',atempo(clip.rate||1),'-ac','1','-ar','8000','-f','s16le',output]);
       waveforms.push(envelope(await ffmpeg.readFile(output)));
     }
-    const result=matchWaveform(...waveforms);
+    report(.85);
+    await new Promise(resolve=>setTimeout(resolve,0));
+    const result=matchWaveform(...waveforms,value=>report(.85+.13*value));
     if (result.confidence<.45) throw new Error('Совпадение слабое. Выбери участок с одинаковым звуком или сдвинь дорожку вручную.');
     return result;
   });

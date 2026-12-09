@@ -1,4 +1,4 @@
-import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=7';
+import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=8';
 
 (() => {
   const root = document.getElementById('sovren-editor-mock');
@@ -48,6 +48,23 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
   function invalidateMarkers() { current().markers = []; }
   for (const id of ['ratio','reframe-ratio']) {
     for (const ratio of ratios) get(id).append(new Option(ratio,ratio));
+  }
+  function operationProgress(label) {
+    const bar=get('progress'), readout=get('progress-readout');
+    let percent=-1;
+    function report(fraction) {
+      const next=Math.floor(clamp(fraction,0,1)*100);
+      if (next<=percent) return;
+      percent=next;
+      bar.value=percent/100;
+      readout.textContent=label+' · '+percent+'%';
+    }
+    bar.hidden=readout.hidden=false;
+    report(0);
+    return {
+      report,
+      fail() {bar.hidden=readout.hidden=true;}
+    };
   }
   const fmt = time => time.toLocaleString('ru',{minimumFractionDigits:2,maximumFractionDigits:2});
   const timestamp = time => String(Math.floor(time / 60)).padStart(2,'0') + ':' + (time % 60).toFixed(2).padStart(5,'0');
@@ -418,6 +435,7 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
     get('clip-title').textContent=clip?.title??'Клип не выбран';
     get('clip-type').textContent=track ? (track.kind==='video'?'Видеодорожка':'Аудиодорожка') : 'Выбери клип на шкале времени';
     controls.forEach(id=>get(id).disabled=!clip||!!track.locked);
+    get('razor').disabled=!clip||!!track.locked||mediaBusy||busy;
     get('speed').value=String(speed(clip||{})*100);
     const canAlign=tracks.some(item=>item.kind==='video'&&item.clips.length)&&
       tracks.some(item=>item.kind==='audio'&&!item.locked&&item.clips.length);
@@ -482,13 +500,12 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
       const reference=active.track===camera?active.clip:camera.clips.find(clip=>clip.url);
       const target=active.track===mic?active.clip:mic.clips.find(clip=>clip.url);
       mediaBusy=true;
-      get('progress').hidden=false;
-      get('progress').removeAttribute('value');
+      const progress=operationProgress('Синхронизация');
       notify('Анализирую звуковые дорожки. При первой обработке загружается FFmpeg…');
       render();
       try {
-        const {shift}=await alignAudio(reference,target,media,new AbortController().signal,()=>{});
-        if (current()!==sequence||!mic.clips.includes(target)) return;
+        const {shift}=await alignAudio(reference,target,media,new AbortController().signal,progress.report);
+        if (current()!==sequence||!tracks.includes(mic)||!mic.clips.includes(target)) {progress.fail();return;}
         const after=reference.at+shift;
         if (after<0 && target.from-after*speed(target)>=target.to-.1) throw new Error('В текущих границах клипы не перекрываются.');
         remember();
@@ -499,9 +516,10 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
           clip.at=round(Math.max(0,next));
         }
         selected=target.id;
+        progress.report(1);
         notify('Микрофон выровнен по звуку камеры. Смещение '+fmt(movement)+' с. При необходимости отключи звук камеры.');
-      } catch (error) { notify(error.message); }
-      finally {mediaBusy=false;get('progress').hidden=true;render();}
+      } catch (error) {progress.fail();notify(error.message);}
+      finally {mediaBusy=false;render();}
       return;
     }
   });
@@ -562,10 +580,17 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
     return (w/factor)+':'+(h/factor);
   }
 
+  get('razor').addEventListener('click',()=>{
+    const {track,clip}=choose();
+    if (!clip||track.locked||busy||mediaBusy) return;
+    setPlaying(false);
+    splitAt(track,clip,playhead);
+  });
+
   function splitAt(track,clip,time) {
     if (track.locked) return;
-    const cut=round(clip.from+(time-clip.at)*speed(clip));
-    if (cut<=clip.from+.08||cut>=clip.to-.08) {notify('Поставь указатель внутри клипа.');return;}
+    const cut=clip.from+(time-clip.at)*speed(clip);
+    if (cut<=clip.from+.001||cut>=clip.to-.001) {notify('Поставь указатель внутри клипа.');return;}
     remember();
     const second={...clip,id:'clip-'+(++serial),at:time,from:cut};
     clip.to=cut;
@@ -595,7 +620,7 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
     node.addEventListener('edit-cancel-drag',()=>{swallowed=true;cancel(false);});
     node.addEventListener('contextmenu',event=>event.preventDefault());
     node.addEventListener('pointerdown',event=>{
-      if (event.button!==0||event.pointerType==='touch'&&!event.isPrimary||track.locked||tool==='razor') return;
+      if (event.button!==0||event.pointerType==='touch'&&!event.isPrimary||track.locked) return;
       swallowed=false;
       const mode=tool;
       const edge=event.target.dataset.edge || ((mode==='trim'||mode==='ripple') ?
@@ -669,13 +694,10 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
       gesture=undefined;
     });
     node.addEventListener('pointercancel',cancel);
-    node.addEventListener('click',event=>{
+    node.addEventListener('click',()=>{
       if (swallowed || blockTimelineClick) return;
       selected=clip.id;
-      if (tool==='razor'&&!track.locked) {
-        const bounds=lane.getBoundingClientRect();
-        splitAt(track,clip,event.detail? (event.clientX-bounds.left)/bounds.width*duration : playhead);
-      } else render();
+      render();
     });
   }
 
@@ -762,10 +784,11 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
     const {from,to}=clip;
     setPlaying(false);
     busy=true;get('scenes-dialog').close();render();
+    const progress=operationProgress('Поиск склеек');
     notify('Ищу резкие изменения между соседними кадрами…');
     try {
-      const times=await detectSceneCuts(media.get(clip.url),{from,to,threshold});
-      if (sequence!==current()||!tracks.includes(track)||!track.clips.includes(clip)||track.locked||clip.from!==from||clip.to!==to) return;
+      const times=await detectSceneCuts(media.get(clip.url),{from,to,threshold,report:progress.report});
+      if (sequence!==current()||!tracks.includes(track)||!track.clips.includes(clip)||track.locked||clip.from!==from||clip.to!==to) {progress.fail();return;}
       const cuts=times.filter(time=>time>from+.001&&time<to-.001);
       remember();
       current().markers=cuts.map(time=>clip.at+(time-clip.from)/speed(clip));
@@ -776,8 +799,9 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
         track.clips.splice(track.clips.indexOf(clip),1,...segments);
         selected=segments[0].id;
       }
+      progress.report(1);
       notify('Найдено склеек '+cuts.length+(apply&&cuts.length?' · клип разделён.':'.'));
-    } catch (error) { notify(error.message); }
+    } catch (error) {progress.fail();notify(error.message);}
     finally {busy=false;render();}
   });
 
@@ -840,6 +864,7 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
     const snapshot=copy(tracks);
     mediaBusy=true;
     get('export-output').hidden=true;
+    get('progress-readout').hidden=true;
     const progress=get('progress');
     progress.hidden=false;
     progress.removeAttribute('value');
