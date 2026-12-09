@@ -123,3 +123,11 @@ body{margin:0;color:#f2eee7;font:16px/1.45 system-ui,sans-serif}
   #sovren-editor-mock .edit-preview{position:sticky;top:0;z-index:6;background:var(--editor-bg);border-radius:8px}
   #sovren-editor-mock .edit-frame{width:min(100%,var(--frame-width),calc(30svh * var(--frame-ratio)))}
 }
+
+#sovren-editor-mock .edit-empty{font-size:.87rem;color:var(--editor-dim);padding:1rem;text-align:center}
+#sovren-editor-mock .edit-tools button{width:auto;min-width:55px;min-height:44px;padding:3px 6px;gap:2px;font-size:.69rem}
+#sovren-editor-mock .edit-tools button[data-tool=ripple]{max-width:85px;line-height:1.05}
+#sovren-editor-mock .edit-tools #edit-remove{color:#ffb29f}
+#sovren-editor-mock .edit-speed{display:flex;align-items:center;gap:8px;margin-top:12px}
+#sovren-editor-mock .edit-speed select{width:auto;margin:0 0 0 auto}
+#sovren-editor-mock #edit-speed-icon svg{display:block;width:21px;height:21px;fill:none;stroke:var(--editor-gold);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}

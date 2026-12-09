@@ -20,31 +20,21 @@
       <section class="edit-preview" aria-label="Предпросмотр видео">
         <div class="edit-format-row"><label>Кадр <select id="edit-ratio" aria-label="Соотношение сторон"></select></label><span id="edit-dimensions"></span></div>
         <div class="edit-frame" id="edit-frame">
-          <div class="edit-sample" id="edit-sample">
-            <span>ДЕМОНСТРАЦИОННЫЙ КАДР</span>
-            <strong>Интервью</strong>
-          </div>
+          <div class="edit-empty" id="edit-empty">Добавь видео для предпросмотра</div>
           <video id="edit-video" playsinline muted hidden></video>
         </div>
         <div class="edit-transport">
           <button type="button" id="edit-play" aria-label="Воспроизвести"><i data-lucide="play" aria-hidden="true"></i><span>Пуск</span></button>
-          <output id="edit-time" class="edit-clock">00:04.00</output>
-          <input id="edit-position" type="range" min="0" max="24" step="0.01" value="4" aria-label="Позиция воспроизведения">
+          <output id="edit-time" class="edit-clock">00:00.00</output>
+          <input id="edit-position" type="range" min="0" max="24" step="0.01" value="0" aria-label="Позиция воспроизведения">
         </div>
       </section>
       <section class="edit-inspector" aria-label="Настройки выбранного клипа">
-        <h2 id="edit-clip-title">Микрофон.wav</h2>
-        <p id="edit-clip-type">Аудиодорожка</p>
-        <div class="edit-fields">
-          <label>Подрезать начало, с <input type="number" id="edit-in" min="0" step="0.1" value="0"></label>
-          <label>Оставить до, с <input type="number" id="edit-out" min="0.1" step="0.1" value="18"></label>
-          <label>Позиция, с <input type="number" id="edit-offset" min="0" max="600" step="0.01" value="1.24"></label>
-          <label>Скорость, % <input type="number" id="edit-speed" min="25" max="400" step="5" value="100"></label>
-        </div>
-        <div class="edit-actions">
-          <button type="button" id="edit-split">Разрезать</button>
-          <button type="button" id="edit-remove" class="edit-danger">Удалить дорожку</button>
-        </div>
+        <h2 id="edit-clip-title">Клип не выбран</h2>
+        <p id="edit-clip-type">Выбери клип на шкале времени</p>
+        <label class="edit-speed"><span id="edit-speed-icon"></span><span>Скорость клипа</span>
+          <select id="edit-speed"><option value="50">0,5×</option><option value="75">0,75×</option><option value="100" selected>1× · обычная</option><option value="125">1,25×</option><option value="150">1,5×</option><option value="200">2×</option></select>
+        </label>
       </section>
     </div>
     <section class="edit-sequence" aria-label="Дорожки монтажа">
@@ -54,19 +44,18 @@
           <button type="button" id="edit-add-audio"><i data-lucide="music-2" aria-hidden="true"></i> Аудио</button>
         </div>
         <button type="button" id="edit-sync"><i data-lucide="audio-lines" aria-hidden="true"></i> Синхронизировать звук</button>
+        <button type="button" id="edit-scenes" data-icon="scenes"><span>Поиск склеек</span></button>
       </div>
       <div class="edit-tools" role="group" aria-label="Инструменты монтажа">
-        <button type="button" data-tool="move" data-icon="move" aria-label="Выбор клипа" aria-pressed="true"></button>
-        <button type="button" data-tool="track" data-icon="track" aria-label="Сдвинуть дорожку" aria-pressed="false"></button>
-        <button type="button" data-tool="trim" data-icon="trim" aria-label="Обрезать края" aria-pressed="false"></button>
-        <button type="button" data-tool="ripple" data-icon="ripple" aria-label="Обрезать со сдвигом" aria-pressed="false"></button>
-        <button type="button" data-tool="razor" data-icon="razor" aria-label="Лезвие" aria-pressed="false"></button>
-        <button type="button" id="edit-snap" data-icon="snap" aria-label="Привязка" aria-pressed="true"></button>
-        <button type="button" id="edit-undo" data-icon="undo" aria-label="Отменить правку" disabled></button>
-        <button type="button" id="edit-scenes" data-icon="scenes" aria-label="Поиск склеек"></button>
-        <button type="button" id="edit-reframe" data-icon="reframe" aria-label="Auto Reframe Sequence…"></button>
-        <button type="button" id="edit-zoom-out" data-icon="minus" aria-label="Уменьшить масштаб"></button>
-        <button type="button" id="edit-zoom-in" data-icon="plus" aria-label="Увеличить масштаб"></button>
+        <button type="button" data-tool="move" data-icon="move" aria-label="Выбор клипа" aria-pressed="true"><span>Выбор</span></button>
+        <button type="button" data-tool="track" data-icon="track" aria-label="Сдвинуть дорожку" aria-pressed="false"><span>Сдвиг</span></button>
+        <button type="button" data-tool="trim" data-icon="trim" aria-label="Обрезать края" aria-pressed="false"><span>Края</span></button>
+        <button type="button" data-tool="ripple" data-icon="ripple" aria-pressed="false" aria-label="Обрезать со сдвигом"><span>Подрезка со сдвигом</span></button>
+        <button type="button" data-tool="razor" data-icon="razor" aria-label="Разрезать клип" aria-pressed="false"><span>Лезвие</span></button>
+        <button type="button" id="edit-remove" data-icon="trash" aria-label="Удалить выбранный клип"><span>Корзина</span></button>
+        <button type="button" id="edit-snap" data-icon="snap" aria-label="Привязка" aria-pressed="true"><span>Привязка</span></button>
+        <button type="button" id="edit-undo" data-icon="undo" aria-label="Отменить правку" disabled><span>Отмена</span></button>
+        <button type="button" id="edit-reframe" data-icon="reframe" aria-label="Кадрировать эпизод"><span>Кадрирование</span></button>
       </div>
       <input id="edit-file-video" type="file" accept="video/*" multiple hidden>
       <input id="edit-file-audio" type="file" accept="audio/*" multiple hidden>
@@ -82,7 +71,7 @@
         <h2 id="edit-scenes-heading">Поиск склеек</h2>
         <p id="edit-scenes-source"></p>
         <div class="edit-fields">
-          <label>Чувствительность <select id="edit-sensitivity"><option value="22">Высокая</option><option value="34" selected>Обычная</option><option value="48">Низкая</option></select></label>
+          <label>Чувствительность <select id="edit-sensitivity"><option value="0.22">Высокая</option><option value="0.32" selected>Обычная</option><option value="0.45">Низкая</option></select></label>
           <label class="edit-check"><input id="edit-apply-scenes" type="checkbox" checked> Разрезать в найденных точках</label>
         </div>
         <div class="edit-actions"><button type="button" id="edit-cancel-scenes">Закрыть</button><button type="submit" class="edit-primary">Найти склейки</button></div>

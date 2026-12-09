@@ -76,6 +76,24 @@ async function task(files, signal, report, perform) {
   }
 }
 
+export function detectSceneCuts(file,{from,to,threshold}) {
+  const signal=new AbortController().signal;
+  return task([file],signal,()=>{},async ({ffmpeg,entries,execute})=>{
+    const cuts=[];
+    const onLog=({message})=>{
+      const match=/Parsed_showinfo.*pts_time:\s*([0-9.]+)/.exec(message);
+      if (match) cuts.push(from+Number(match[1]));
+    };
+    ffmpeg.on('log',onLog);
+    try {
+      await execute(['-ss',String(from),'-t',String(to-from),'-i',entries[0],'-an',
+        '-vf','scale=160:-2,select=gt(scene\\,'+threshold+'),showinfo','-fps_mode','passthrough',
+        '-f','null','-']);
+      return [...new Set(cuts)].sort((a,b)=>a-b);
+    } finally {ffmpeg.off('log',onLog);}
+  });
+}
+
 async function probe(ffmpeg,path,execute) {
   const streams = new Set();
   const onLog = ({message}) => {
