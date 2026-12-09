@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1e22"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SŌVREN EDIT">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SŌVREN EDIT Mobile</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/icon-180.png">
+<link rel="icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./app.css">
+<script type="module" src="./app.js"></script>
+</head><body>
+<div id="sovren-editor-mock">
+  <article class="edit-app" aria-label="Макет многодорожечного видеоредактора">
+    <header class="edit-top">
+      <div class="edit-brand">SŌVREN <span>EDIT</span></div>
+      <label class="edit-project">Эпизод <select id="edit-sequence-select" aria-label="Эпизод"></select></label>
+      <button type="button" id="edit-install" hidden>Установить</button><button type="button" class="edit-primary" id="edit-export">Экспорт</button>
+    </header>
+    <div class="edit-work">
+      <section class="edit-preview" aria-label="Предпросмотр видео">
+        <div class="edit-format-row"><label>Кадр <select id="edit-ratio" aria-label="Соотношение сторон"></select></label><span id="edit-dimensions"></span></div>
+        <div class="edit-frame" id="edit-frame">
+          <div class="edit-sample" id="edit-sample">
+            <span>ДЕМОНСТРАЦИОННЫЙ КАДР</span>
+            <strong>Интервью</strong>
+          </div>
+          <video id="edit-video" playsinline muted hidden></video>
+        </div>
+        <div class="edit-transport">
+          <button type="button" id="edit-play" aria-label="Воспроизвести"><i data-lucide="play" aria-hidden="true"></i><span>Пуск</span></button>
+          <output id="edit-time" class="edit-clock">00:04.00</output>
+          <input id="edit-position" type="range" min="0" max="24" step="0.01" value="4" aria-label="Позиция воспроизведения">
+        </div>
+      </section>
+      <section class="edit-inspector" aria-label="Настройки выбранного клипа">
+        <h2 id="edit-clip-title">Микрофон.wav</h2>
+        <p id="edit-clip-type">Аудиодорожка</p>
+        <div class="edit-fields">
+          <label>Подрезать начало, с <input type="number" id="edit-in" min="0" step="0.1" value="0"></label>
+          <label>Оставить до, с <input type="number" id="edit-out" min="0.1" step="0.1" value="18"></label>
+          <label>Позиция, с <input type="number" id="edit-offset" min="0" max="600" step="0.01" value="1.24"></label>
+          <label>Скорость, % <input type="number" id="edit-speed" min="25" max="400" step="5" value="100"></label>
+        </div>
+        <div class="edit-actions">
+          <button type="button" id="edit-split">Разрезать</button>
+          <button type="button" id="edit-remove" class="edit-danger">Удалить дорожку</button>
+        </div>
+      </section>
+    </div>
+    <section class="edit-sequence" aria-label="Дорожки монтажа">
+      <div class="edit-toolbar">
+        <div class="edit-actions">
+          <button type="button" id="edit-add-video"><i data-lucide="video" aria-hidden="true"></i> Видео</button>
+          <button type="button" id="edit-add-audio"><i data-lucide="music-2" aria-hidden="true"></i> Аудио</button>
+        </div>
+        <button type="button" id="edit-sync"><i data-lucide="audio-lines" aria-hidden="true"></i> Синхронизировать звук</button>
+      </div>
+      <div class="edit-tools" aria-label="Инструменты монтажа">
+        <button type="button" id="edit-undo" disabled>Отменить правку</button>
+        <label>Инструмент <select id="edit-tool"><option value="move">Клип</option><option value="track">Вся дорожка</option><option value="trim">Обрезка краёв</option><option value="ripple">Обрезка со сдвигом</option><option value="razor">Лезвие</option></select></label>
+        <label class="edit-check"><input id="edit-snap" type="checkbox" checked> Привязка</label>
+        <button type="button" id="edit-scenes">Поиск склеек</button>
+        <button type="button" id="edit-reframe">Auto Reframe Sequence…</button>
+      </div>
+      <input id="edit-file-video" type="file" accept="video/*" multiple hidden>
+      <input id="edit-file-audio" type="file" accept="audio/*" multiple hidden>
+      <div class="edit-timeline">
+        <div class="edit-ruler"><span></span><div id="edit-ruler"></div></div>
+        <div class="edit-tracklist" id="edit-tracks"></div>
+        <div class="edit-cursor-lane"><div class="edit-cursor" id="edit-cursor"></div></div>
+      </div>
+      <progress id="edit-progress" hidden max="1"></progress><p class="edit-status" id="edit-status" role="status">Удерживай клип секунду и веди. Для подрезки потяни за край клипа.</p>
+    </section>
+    <dialog id="edit-scenes-dialog" aria-labelledby="edit-scenes-heading">
+      <form id="edit-scenes-form" method="dialog">
+        <h2 id="edit-scenes-heading">Поиск склеек</h2>
+        <p id="edit-scenes-source"></p>
+        <div class="edit-fields">
+          <label>Чувствительность <select id="edit-sensitivity"><option value="22">Высокая</option><option value="34" selected>Обычная</option><option value="48">Низкая</option></select></label>
+          <label class="edit-check"><input id="edit-apply-scenes" type="checkbox" checked> Разрезать в найденных точках</label>
+        </div>
+        <div class="edit-actions"><button type="button" id="edit-cancel-scenes">Закрыть</button><button type="submit" class="edit-primary">Найти склейки</button></div>
+      </form>
+    </dialog>
+    <dialog id="edit-reframe-dialog" aria-labelledby="edit-reframe-heading">
+      <form id="edit-reframe-form" method="dialog">
+        <h2 id="edit-reframe-heading">Auto Reframe Sequence</h2>
+        <div class="edit-fields">
+          <label>Название копии <input id="edit-reframe-name" type="text" maxlength="60" required value="Интервью · 9:16"></label>
+          <label>Соотношение сторон <select id="edit-reframe-ratio"></select></label>
+          <label>Кадрирование <select id="edit-reframe-mode"><option value="motion">По движению · предпросмотр</option><option value="center">По центру</option></select></label>
+          <label>Размер кадра <output id="edit-reframe-size"></output></label>
+        </div>
+        <div class="edit-actions"><button type="button" id="edit-cancel-reframe">Закрыть</button><button type="submit" class="edit-primary">Создать копию</button></div>
+      </form>
+    </dialog>
+    <dialog id="edit-export-dialog" aria-labelledby="edit-export-title">
+      <form method="dialog" id="edit-export-form">
+        <h2 id="edit-export-title">Экспорт проекта</h2>
+        <div class="edit-fields">
+          <label>Формат <select id="edit-format"><option>MP4 · H.264</option><option>WebM · VP9</option><option>WAV · только звук</option></select></label>
+          <label>Разрешение <select id="edit-resolution"><option>720p</option><option>1080p</option><option>4K</option></select></label>
+        </div>
+        <div class="edit-actions"><button type="button" id="edit-close-export">Закрыть</button><button type="submit" class="edit-primary">Экспортировать</button></div>
+      </form>
+    </dialog>
+  <dialog id="edit-install-dialog" aria-labelledby="edit-install-heading"><h2 id="edit-install-heading">Установить SŌVREN EDIT</h2><p>На iPhone открой Safari и выбери «Поделиться» → «На экран “Домой”». Если появится «Открыть как веб-приложение», включи его.</p><p>На Android выбери «Установить приложение» в меню Chrome.</p><form method="dialog"><button class="edit-primary">Готово</button></form></dialog>
+<section id="edit-export-output" class="edit-sequence" hidden aria-label="Результат экспорта">
+  <h2>Готовый файл</h2><p id="edit-result-name"></p>
+  <div class="edit-actions"><button type="button" id="edit-share-result" class="edit-primary" hidden>Поделиться</button><a id="edit-download-result" class="edit-primary">Скачать</a></div>
+</section>
+<footer class="edit-sequence"><a href="./licenses.html">Лицензии</a></footer>
+</article>
+</div>
+</body></html>

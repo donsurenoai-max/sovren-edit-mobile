@@ -1,0 +1,97 @@
+html{color-scheme:dark;background:#18191c}
+body{margin:0;color:#f2eee7;font:16px/1.45 system-ui,sans-serif}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #e9be78;outline-offset:2px}
+
+#sovren-editor-mock{display:grid;place-items:center;padding:clamp(5px,2vw,17px)}
+#sovren-editor-mock .edit-app{--editor-bg:#1d1e22;--editor-panel:#26272c;--editor-field:#17181b;--editor-stroke:#45434a;--editor-text:#f2eee7;--editor-dim:#c4bdaf;--editor-gold:#e9be78;--editor-video:#383a63;--editor-audio:#294b49;width:min(100%,865px);color:var(--editor-text);background:var(--editor-bg);border:1px solid var(--editor-stroke);border-radius:16px;box-sizing:border-box;font:15px/1.45 system-ui,sans-serif}
+#sovren-editor-mock .edit-app *{box-sizing:border-box}
+#sovren-editor-mock .edit-top{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--editor-stroke);flex-wrap:wrap}
+#sovren-editor-mock .edit-brand{letter-spacing:.13em;font-weight:650;color:var(--editor-gold)}
+#sovren-editor-mock .edit-brand span{color:var(--editor-text)}
+#sovren-editor-mock .edit-project{color:var(--editor-dim);flex:1}
+#sovren-editor-mock .edit-work{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+#sovren-editor-mock .edit-preview,#sovren-editor-mock .edit-inspector,#sovren-editor-mock .edit-sequence{padding:clamp(9px,2vw,15px);min-width:0}
+#sovren-editor-mock .edit-inspector{border-left:1px solid var(--editor-stroke);background:var(--editor-panel)}
+#sovren-editor-mock .edit-frame{position:relative;display:grid;place-items:center;width:min(100%,var(--frame-width,100%));margin:auto;aspect-ratio:var(--frame-ratio,16/9);overflow:hidden;border-radius:8px;background:#111014}
+#sovren-editor-mock .edit-sample{display:grid;align-content:end;justify-items:start;width:100%;height:100%;gap:3px;padding:6%;color:#fff3dc;background:linear-gradient(0deg,#1b1416 2%,transparent 78%),radial-gradient(ellipse at 70% 22%,#b57c53,transparent 58%),linear-gradient(130deg,#313549,#563226)}
+#sovren-editor-mock .edit-sample strong{font-family:Georgia,serif;font-weight:400;font-size:clamp(1.5rem,5vw,2.7rem);line-height:1}
+#sovren-editor-mock .edit-sample span{font-size:.67rem;letter-spacing:.12em}
+#sovren-editor-mock .edit-frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:var(--fit,contain);object-position:var(--focus,50%) center}
+#sovren-editor-mock .edit-transport{display:flex;align-items:center;gap:9px;margin-top:8px}
+#sovren-editor-mock .edit-transport input{min-width:0;flex:1;padding:0;accent-color:var(--editor-gold)}
+#sovren-editor-mock .edit-clock{font:13px/1.4 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--editor-gold);white-space:nowrap}
+#sovren-editor-mock h2{margin:0 0 4px;color:var(--editor-text);font-size:clamp(1.05rem,3vw,1.35rem);overflow-wrap:anywhere}
+#sovren-editor-mock p{margin:0;color:var(--editor-dim);overflow-wrap:anywhere}
+#sovren-editor-mock .edit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+#sovren-editor-mock label{color:var(--editor-dim);font-size:.82rem;display:block}
+#sovren-editor-mock input[type=number],#sovren-editor-mock input[type=text],#sovren-editor-mock select{width:100%;margin-top:3px;background:var(--editor-field);color:var(--editor-text);border:1px solid var(--editor-stroke);border-radius:6px;padding:6px;font:inherit;font-size:16px;min-height:44px}
+#sovren-editor-mock button{min-height:44px;background:var(--editor-field);color:var(--editor-text);border:1px solid var(--editor-stroke);border-radius:7px;padding:5px 8px;font:inherit;font-size:.86rem}
+#sovren-editor-mock button:disabled{opacity:.55}
+#sovren-editor-mock button.edit-primary{color:#261a0d;background:var(--editor-gold);border-color:var(--editor-gold);font-weight:650}
+#sovren-editor-mock .edit-danger{color:#ffb29f}
+#sovren-editor-mock .edit-actions,#sovren-editor-mock .edit-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#sovren-editor-mock .edit-toolbar{justify-content:space-between;margin-bottom:8px}
+#sovren-editor-mock .edit-format-row,#sovren-editor-mock .edit-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+#sovren-editor-mock .edit-format-row label,#sovren-editor-mock .edit-tools label{display:flex;gap:5px;align-items:center}
+#sovren-editor-mock .edit-format-row select,#sovren-editor-mock .edit-tools select,#sovren-editor-mock .edit-project select{width:auto;margin:0}
+#sovren-editor-mock #edit-dimensions,#sovren-editor-mock #edit-reframe-size{color:var(--editor-gold)}
+#sovren-editor-mock .edit-check{display:flex;align-items:center;gap:5px}
+#sovren-editor-mock .edit-track-name button{justify-self:start;min-height:25px;padding:0 4px;font-size:.68rem}
+#sovren-editor-mock .edit-toolbar button,#sovren-editor-mock .edit-transport button{display:inline-flex;align-items:center;gap:4px}
+#sovren-editor-mock button svg{width:15px;height:15px}
+#sovren-editor-mock .edit-sequence{border-top:1px solid var(--editor-stroke)}
+#sovren-editor-mock .edit-timeline{--track-name:76px;position:relative;border:1px solid var(--editor-stroke);border-radius:8px;overflow:hidden;background:var(--editor-field)}
+#sovren-editor-mock .edit-ruler,#sovren-editor-mock .edit-track{display:grid;grid-template-columns:var(--track-name) minmax(0,1fr)}
+#sovren-editor-mock #edit-ruler{display:flex;justify-content:space-between;padding:4px 5px;color:var(--editor-dim);font:11px/1.5 ui-monospace,monospace}
+#sovren-editor-mock .edit-track{border-top:1px solid var(--editor-stroke);min-height:55px}
+#sovren-editor-mock .edit-track-name{display:grid;align-content:center;gap:2px;min-width:0;padding:4px 6px;background:var(--editor-panel);font-size:.83rem}
+#sovren-editor-mock .edit-track-name small{color:var(--editor-dim);font-size:.7rem;overflow-wrap:anywhere}
+#sovren-editor-mock .edit-lane{position:relative;min-width:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),#45434a55 calc(25% - 1px),#45434a55 25%)}
+#sovren-editor-mock button.edit-clip{position:absolute;top:5px;height:44px;min-width:0;min-height:44px;overflow:hidden;padding:4px 6px;text-align:left;border-color:transparent;background:var(--editor-video);display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+#sovren-editor-mock button.edit-clip[data-kind=audio]{background:var(--editor-audio)}
+#sovren-editor-mock button.edit-clip[aria-pressed=true]{border-color:var(--editor-gold)}
+#sovren-editor-mock .edit-clip span{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sovren-editor-mock .edit-clip,#sovren-editor-mock .edit-lane{touch-action:pan-y}
+#sovren-editor-mock .edit-clip{user-select:none;-webkit-touch-callout:none}
+#sovren-editor-mock .edit-clip[data-dragging=true]{outline:1px dashed var(--editor-gold);z-index:3}
+#sovren-editor-mock .edit-clip .edit-handle{position:absolute;top:0;bottom:0;width:6px;background:#f8e6be32}
+#sovren-editor-mock .edit-handle[data-edge=left]{left:0}
+#sovren-editor-mock .edit-handle[data-edge=right]{right:0}
+#sovren-editor-mock .edit-marker{position:absolute;bottom:0;width:2px;height:7px;background:var(--editor-gold)}
+#sovren-editor-mock #edit-ruler{position:relative}
+#sovren-editor-mock .edit-wave{display:flex;align-items:center;gap:2px;min-width:0;height:12px;overflow:hidden}
+#sovren-editor-mock .edit-wave i{display:block;width:2px;flex:none;border-radius:1px;background:#c9e8d4;opacity:.72}
+#sovren-editor-mock .edit-cursor-lane{position:absolute;left:var(--track-name);top:22px;right:0;bottom:0;pointer-events:none}
+#sovren-editor-mock .edit-cursor{position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--editor-gold);z-index:2}
+#sovren-editor-mock .edit-status{font-size:.79rem;margin-top:7px}
+#sovren-editor-mock dialog{width:min(430px,calc(100% - 24px));border:1px solid var(--editor-stroke);border-radius:12px;padding:16px;background:var(--editor-panel);color:var(--editor-text)}
+#sovren-editor-mock dialog::backdrop{background:#000a}
+#sovren-editor-mock [hidden]{display:none!important}
+@media(max-width:560px){#sovren-editor-mock .edit-work{grid-template-columns:1fr}#sovren-editor-mock .edit-inspector{border-left:0;border-top:1px solid var(--editor-stroke)}#sovren-editor-mock .edit-timeline{--track-name:63px}#sovren-editor-mock .edit-project{font-size:.8rem}#sovren-editor-mock .edit-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#sovren-editor-mock{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#sovren-editor-mock progress{width:100%;accent-color:var(--editor-gold)}
+#sovren-editor-mock #edit-download-result{display:inline-flex;align-items:center;min-height:44px;background:var(--editor-gold);color:#261a0d;border-radius:7px;padding:5px 9px;text-decoration:none}
+#sovren-editor-mock .edit-handle{min-width:9px}
+@media(max-width:560px){
+  #sovren-editor-mock .edit-app{border-radius:11px}
+  #sovren-editor-mock .edit-clip .edit-handle{width:11px}
+  #sovren-editor-mock .edit-work{display:flex;flex-direction:column}
+  #sovren-editor-mock .edit-inspector{position:relative}
+  #sovren-editor-mock .edit-top{gap:7px;padding:8px}
+}
+
+#sovren-editor-mock .edit-track-name button{min-height:34px}
+@media(max-width:560px){
+  #sovren-editor-mock .edit-app{display:flex;flex-direction:column}
+  #sovren-editor-mock .edit-work{display:contents}
+  #sovren-editor-mock .edit-top{order:1}
+  #sovren-editor-mock .edit-preview{order:2}
+  #sovren-editor-mock .edit-sequence{order:3}
+  #sovren-editor-mock .edit-inspector{order:4}
+  #sovren-editor-mock #edit-export-output{order:5}
+  #sovren-editor-mock .edit-track-name button{min-height:33px}
+}
+#sovren-editor-mock footer a{color:var(--editor-dim);font-size:.8rem}
+#sovren-editor-mock footer.edit-sequence{order:6}
