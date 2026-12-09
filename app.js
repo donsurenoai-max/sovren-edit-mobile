@@ -1,4 +1,4 @@
-import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js';
+import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=6';
 
 (() => {
   const root = document.getElementById('sovren-editor-mock');
@@ -799,6 +799,25 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js';
     installPrompt=null;
     await prompt.prompt();
   });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  if ('serviceWorker' in navigator) {
+    const workers=navigator.serviceWorker;
+    let hadController=!!workers.controller;
+    workers.addEventListener('controllerchange',()=>{
+      if (!hadController) {hadController=true;return;}
+      if (!media.size && !mediaBusy && !busy) {
+        location.reload();
+        return;
+      }
+      get('update').hidden=false;
+    });
+    get('update').addEventListener('click',()=>{
+      if (confirm('Обновить страницу? Текущий монтаж хранится в этом сеансе.')) location.reload();
+    });
+    workers.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+      document.addEventListener('visibilitychange',()=>{
+        if (document.visibilityState==='visible') registration.update().catch(()=>{});
+      });
+    }).catch(()=>{});
+  }
   render();
 })();

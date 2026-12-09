@@ -131,3 +131,4 @@ body{margin:0;color:#f2eee7;font:16px/1.45 system-ui,sans-serif}
 #sovren-editor-mock .edit-speed{display:flex;align-items:center;gap:8px;margin-top:12px}
 #sovren-editor-mock .edit-speed select{width:auto;margin:0 0 0 auto}
 #sovren-editor-mock #edit-speed-icon svg{display:block;width:21px;height:21px;fill:none;stroke:var(--editor-gold);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#sovren-editor-mock .edit-brand small{color:var(--editor-dim);font:10px ui-monospace,monospace;letter-spacing:0;white-space:nowrap}
