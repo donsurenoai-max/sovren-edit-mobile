@@ -76,10 +76,17 @@ async function task(files, signal, report, perform) {
   }
 }
 
-async function probe(ffmpeg,path,output) {
-  const flags = ['-v','error','-show_entries','stream=codec_type','-of','json',path,'-o',output];
-  if (await ffmpeg.ffprobe(flags) !== 0) throw new Error('Не удалось прочитать дорожки файла.');
-  return new Set(JSON.parse(await ffmpeg.readFile(output,'utf8')).streams?.map(item=>item.codec_type)||[]);
+async function probe(ffmpeg,path,execute) {
+  const streams = new Set();
+  const onLog = ({message}) => {
+    const stream = /Stream #0:\d+(?:\[[^\]]+\])?(?:\([^)]*\))?: (Video|Audio):/.exec(message);
+    if (stream) streams.add(stream[1].toLowerCase());
+  };
+  ffmpeg.on('log',onLog);
+  try {
+    await execute(['-i',path,'-map','0:v?','-map','0:a?','-c','copy','-t','0','-f','null','-']);
+    return streams;
+  } finally { ffmpeg.off('log',onLog); }
 }
 
 const f = number => Number(number.toFixed(5)).toString();
@@ -112,8 +119,8 @@ export async function renderProject({tracks, media, ratio, mode, ext, resolution
   if (!Number.isFinite(through)||through<.1) throw new Error('На таймлайне нет клипов достаточной длины.');
   return task(urls.map(url=>media.get(url)),signal,report,async ({ffmpeg,entries,clean,execute})=>{
     const verified=[];
-    for (const [index,path] of entries.entries()) {
-      verified.push(await probe(ffmpeg,path,clean(`streams-${index}.json`)));
+    for (const path of entries) {
+      verified.push(await probe(ffmpeg,path,execute));
     }
     const videoClips=ext==='wav'?[]:visual.filter(clip=>verified[urls.indexOf(clip.url)].has('video'));
     const audioClips=sound.filter(clip=>verified[urls.indexOf(clip.url)].has('audio'));
