@@ -1,4 +1,4 @@
-import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=6';
+import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=7';
 
 (() => {
   const root = document.getElementById('sovren-editor-mock');
@@ -16,6 +16,10 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
   let activeUrl;
   const media = new Map();
   const audioPlayers = new Map();
+  const audioBuffers = new Map();
+  let audioContext;
+  let previousVideoClip;
+  let previewTrack;
   let mediaBusy = false;
   let activeResult;
   let resultUrl;
@@ -104,65 +108,133 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
   });
 
   let previewTime=0;
-  let synchronizingPreview=false;
+  let pendingVideoSeek=false;
+  let requestedSeek;
+  let videoStarting=false;
+  function playVideo() {
+    if (!playing||!video.paused||videoStarting) return;
+    videoStarting=true;
+    video.play().catch(()=>{}).finally(()=>{videoStarting=false;});
+  }
   function showPreview() {
-    if (!activeUrl || video.readyState < 1 || video.seeking) return;
+    if (!previewTrack || !activeUrl || video.readyState < 1 || video.seeking || (playing&&!pendingVideoSeek)) return;
     const target=Math.max(0,Math.min(previewTime,video.duration-.01));
-    const tolerance=playing && !synchronizingPreview ? .35 : .012;
-    synchronizingPreview=false;
-    if (Math.abs(video.currentTime-target)>tolerance) {
+    pendingVideoSeek=false;
+    if (target!==requestedSeek && Math.abs(video.currentTime-target)>.018) {
+      requestedSeek=target;
       video.currentTime=target;
-      return;
     }
-    if (playing && video.paused) video.play().catch(()=>{});
   }
   video.addEventListener('loadedmetadata',showPreview);
   video.addEventListener('seeked',showPreview);
+
+  function prepareAudio(url,file) {
+    const Context=window.AudioContext||window.webkitAudioContext;
+    if (!Context) return;
+    try {
+      audioContext??=new Context();
+      const entry={pending:true};
+      audioBuffers.set(url,entry);
+      file.arrayBuffer().then(bytes=>audioContext.decodeAudioData(bytes)).then(buffer=>{
+        entry.buffer=buffer;
+      }).catch(()=>{}).finally(()=>{entry.pending=false;});
+    } catch {}
+  }
+
+  function stopAudio(state) {
+    if (state.source) {
+      state.source.stop();
+      state.source.disconnect();
+      state.source=undefined;
+    }
+    state.player?.pause();
+    state.clip=undefined;
+  }
+
+  function updateAudio() {
+    for (const [id,state] of audioPlayers) {
+      if (!tracks.some(track=>track.id===id)) {
+        stopAudio(state);
+        audioPlayers.delete(id);
+      }
+    }
+    for (const track of tracks) {
+      let state=audioPlayers.get(track.id);
+      const clip=playing && !track.muted && track!==previewTrack &&
+        track.clips.find(item=>item.url&&playhead>=item.at&&playhead<item.at+durationOf(item));
+      if (!clip) {
+        if (state?.clip) stopAudio(state);
+        continue;
+      }
+      const rate=speed(clip);
+      if (state?.clip===clip && state.rate===rate) continue;
+      const decoded=audioBuffers.get(clip.url);
+      if (decoded?.pending || (decoded?.buffer && audioContext.state==='suspended')) continue;
+      if (!state) {state={};audioPlayers.set(track.id,state);}
+      const offset=clip.from+(playhead-clip.at)*rate;
+      const contiguous=state.clip?.url===clip.url && state.rate===rate &&
+        Math.abs(state.clip.to-clip.from)<.02 && Math.abs(state.clip.at+durationOf(state.clip)-clip.at)<.02;
+      if (contiguous&&state.player&&!state.player.paused) {state.clip=clip;continue;}
+      stopAudio(state);
+      state.clip=clip;
+      state.rate=rate;
+      if (decoded?.buffer && audioContext.state==='running') {
+        if (offset>=decoded.buffer.duration) continue;
+        const source=audioContext.createBufferSource();
+        source.buffer=decoded.buffer;
+        source.playbackRate.value=rate;
+        source.connect(audioContext.destination);
+        source.start(0,offset,Math.min(clip.to,decoded.buffer.duration)-offset);
+        state.source=source;
+      } else {
+        const player=state.player??=new Audio();
+        player.preload='auto';
+        if (player.src!==clip.url) player.src=clip.url;
+        player.playbackRate=rate;
+        player.currentTime=offset;
+        player.play().catch(()=>{});
+      }
+    }
+  }
 
   function updateCursor() {
     position.value=String(playhead);
     get('cursor').style.left=(playhead / duration * 100)+'%';
     get('time').textContent=timestamp(playhead);
-    const active = tracks.flatMap(track => track.kind === 'video' && !track.hidden ? track.clips : [])
-      .find(clip => clip.url && playhead >= clip.at && playhead < clip.at + durationOf(clip));
+    previewTrack=tracks.find(track=>track.kind==='video'&&!track.hidden&&track.clips.some(inView));
+    const active=previewTrack?.clips.find(inView);
     if (active) {
       previewTime=active.from+(playhead-active.at)*speed(active);
       if (activeUrl !== active.url) {
-        video.pause();
         activeUrl=active.url;
-        synchronizingPreview=true;
+        pendingVideoSeek=true;
+        requestedSeek=undefined;
         video.src=active.url;
+      } else if (active!==previousVideoClip) {
+        const contiguous=previousVideoClip?.url===active.url &&
+          Math.abs(previousVideoClip.to-active.from)<.02 &&
+          Math.abs(previousVideoClip.at+durationOf(previousVideoClip)-active.at)<.02;
+        pendingVideoSeek=!contiguous && Math.abs(video.currentTime-previewTime)>.018;
+        if (pendingVideoSeek) requestedSeek=undefined;
       }
+      previousVideoClip=active;
       video.hidden=false; get('empty').hidden=true;
+      video.muted=!!previewTrack.muted;
       video.playbackRate=speed(active);
       get('frame').style.setProperty('--focus',current().mode==='motion' ? (active.focus ?? 50)+'%' : '50%');
       showPreview();
+      playVideo();
     } else {
       video.pause();
-      activeUrl=undefined;
+      previousVideoClip=undefined;
       video.hidden=true; get('empty').hidden=tracks.some(track=>track.kind==='video'&&track.clips.length);
     }
-    const audible = new Set();
-    if (playing) {
-      for (const track of tracks) {
-        if (track.muted) continue;
-        const clip = track.clips.find(item => item.url && playhead >= item.at && playhead < item.at + durationOf(item));
-        if (!clip) continue;
-        audible.add(clip.id);
-        let player = audioPlayers.get(clip.id);
-        if (!player) {
-          player = new Audio(clip.url);
-          player.preload = 'metadata';
-          audioPlayers.set(clip.id,player);
-        }
-        player.playbackRate=speed(clip);
-        const wanted=clip.from+(playhead-clip.at)*speed(clip);
-        if (Math.abs(player.currentTime-wanted)>.18) player.currentTime=wanted;
-        if (player.paused && !player.error) player.play().catch(()=>{});
-      }
-    }
-    for (const [id,player] of audioPlayers) if (!audible.has(id)) player.pause();
+    updateAudio();
   }
+  function inView(clip) {
+    return clip.url&&playhead>=clip.at&&playhead<clip.at+durationOf(clip);
+  }
+
 
   const timeline=get('timeline'), timelineContent=get('timeline-content'), ruler=get('ruler');
   const touches=new Map();
@@ -372,6 +444,9 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
     button.setAttribute('aria-label',playing?'Приостановить':'Воспроизвести');
     cancelAnimationFrame(timer);
     if (!playing) {video.pause();updateCursor();return;}
+    audioContext?.resume().catch(()=>{});
+    pendingVideoSeek=true;
+    requestedSeek=undefined;
     const end=Math.max(0,...tracks.flatMap(track=>track.clips.map(clip=>clip.at+durationOf(clip))));
     if (!end) {setPlaying(false);return;}
     if (playhead>=end) playhead=0;
@@ -393,6 +468,7 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
   position.addEventListener('input',()=>seekTo(Number(position.value)));
   get('play').replaceChildren(icon('play'));
   get('play').addEventListener('click',()=>setPlaying(!playing));
+  document.addEventListener('visibilitychange',()=>{if (document.hidden) setPlaying(false);});
 
   get('sync').addEventListener('click',async ()=>{
     if (mediaBusy||busy) return;
@@ -460,6 +536,7 @@ import { alignAudio, detectSceneCuts, renderProject } from './media-engine.js?v=
         probe.preload='metadata';
         probe.addEventListener('loadedmetadata',()=>{
           if (Number.isFinite(probe.duration)&&probe.duration>0) clip.length=clip.to=Math.min(probe.duration,600);
+          if (kind==='audio'&&probe.duration<=180&&file.size<=24*1024**2) prepareAudio(url,file);
           if (kind==='video' && !firstVideoLoaded && probe.videoWidth && probe.videoHeight) {
             firstVideoLoaded = true;
             const w=probe.videoWidth,h=probe.videoHeight;

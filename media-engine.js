@@ -162,10 +162,11 @@ export async function renderProject({tracks, media, ratio, mode, ext, silent, re
     audioClips.forEach((clip,index)=>{
       const id=urls.indexOf(clip.url);
       const label=`[a${index}]`;
-      graph.push(`[${id}:a:0]atrim=start=${f(clip.from)}:end=${f(clip.to)},asetpts=PTS-STARTPTS,${atempo(clip.rate||1)},aresample=48000,adelay=${Math.round(clip.at*1000)}:all=1${label}`);
+      const tempo=clip.rate&&clip.rate!==1?','+atempo(clip.rate):'';
+      graph.push(`[${id}:a:0]atrim=start=${f(clip.from)}:end=${f(clip.to)},asetpts=PTS-STARTPTS${tempo},aresample=48000,adelay=${Math.round(clip.at*1000)}:all=1${label}`);
       audioLabels.push(label);
     });
-    if (audioLabels.length) graph.push(audioLabels.join('')+`amix=inputs=${audioLabels.length}:duration=longest:normalize=1,apad,atrim=duration=${total}[mix]`);
+    if (audioLabels.length) graph.push(audioLabels.join('')+`amix=inputs=${audioLabels.length}:duration=longest:normalize=0,alimiter=limit=0.95:level=0:latency=1,apad,atrim=duration=${total}[mix]`);
     const args=entries.flatMap(path=>['-i',path]);
     args.push('-filter_complex_threads','1','-filter_complex',graph.join(';'));
     if (outputVideo) args.push('-map',outputVideo);

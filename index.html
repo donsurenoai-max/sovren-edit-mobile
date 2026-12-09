@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>SŌVREN EDIT Mobile</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/icon-180.png">
-<link rel="icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./app.css?v=6">
-<script type="module" src="./app.js?v=6"></script>
+<link rel="icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./app.css?v=7">
+<script type="module" src="./app.js?v=7"></script>
 </head><body>
 <div id="sovren-editor-mock">
   <article class="edit-app" aria-label="Многодорожечный видеоредактор">
     <header class="edit-top">
-      <div class="edit-brand">SŌVREN <span>EDIT</span> <small>1.0.6</small></div>
+      <div class="edit-brand">SŌVREN <span>EDIT</span> <small>1.0.7</small></div>
       <button type="button" id="edit-update" hidden>Обновить</button>
       <label class="edit-project">Эпизод <select id="edit-sequence-select" aria-label="Эпизод"></select></label>
       <button type="button" id="edit-install" hidden>Установить</button><button type="button" class="edit-primary" id="edit-export">Экспорт</button>
@@ -22,7 +22,7 @@
         <div class="edit-format-row"><label>Кадр <select id="edit-ratio" aria-label="Соотношение сторон"></select></label><span id="edit-dimensions"></span></div>
         <div class="edit-frame" id="edit-frame">
           <div class="edit-empty" id="edit-empty">Добавь видео для предпросмотра</div>
-          <video id="edit-video" playsinline muted hidden></video>
+          <video id="edit-video" preload="auto" playsinline muted hidden></video>
         </div>
         <div class="edit-transport">
           <button type="button" id="edit-play" aria-label="Воспроизвести"><i data-lucide="play" aria-hidden="true"></i><span>Пуск</span></button>
